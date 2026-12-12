@@ -47,6 +47,7 @@ Design decisions:
 - `depo.py` — Saves subscribers and seen announcement IDs to a JSON file
 - `takvim.py` — Answers academic calendar questions using keyword matching
 - `takvimler/` — Academic calendar data (one JSON file per university)
+- `tests/` — Automated tests (pytest)
 
 ## How to run
 
@@ -62,5 +63,24 @@ Design decisions:
    pip install -r requirements.txt
    python bot.py
    ```
+
+## Running tests
+
+With the virtual environment active and the requirements installed, run this in the project folder:
+
+```
+pytest
+```
+
+The tests never connect to the internet or Telegram, do not touch `veri.json`, and work without a `.env` file.
+
+## Known limitations
+
+- **Undocumented API:** The university's API is not documented, so it may change or shut down at any time (on 12 December 2026 it was unreachable for hours). When this happens, the bot retries every 5 minutes.
+- **Manual calendar:** The academic calendar is entered by hand once a year and only covers the associate and bachelor's degree (Ön Lisans-Lisans) calendar.
+- **No exact midterm dates:** Each department sets its own midterm dates, so the bot can only give the midterm weeks.
+- **Keyword matching:** Some phrasings are not understood. For example, "Büt'ün tarihi" (the make-up exam's date) fails when written without the apostrophe, because "bütün" also means "all".
+- **One university:** Only Kocaeli University is supported for now.
+- **Not hosted yet:** The bot does not run on a server yet, so it is offline when my computer is off.
 
 *This is an unofficial student project and is not affiliated with Kocaeli University.*
