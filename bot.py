@@ -163,18 +163,31 @@ async def mesaj_isle(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(cevap_olustur(TAKVIM, tur))
 
 
+async def hata_isle(update: object, context: ContextTypes.DEFAULT_TYPE):
+    logging.error("Beklenmeyen bir hata oluştu", exc_info=context.error)
+
+
 def main():
     if not TOKEN:
         print("HATA: .env dosyasında TELEGRAM_TOKEN bulunamadı.")
         return
 
-    app = Application.builder().token(TOKEN).build()
+    app = (
+    Application.builder()
+    .token(TOKEN)
+    .connect_timeout(20)
+    .read_timeout(20)
+    .write_timeout(20)
+    .pool_timeout(20)
+    .build()
+)
     app.add_handler(CommandHandler("start", start_komutu))
     app.add_handler(CommandHandler("duyurular", duyurular_komutu))
     app.add_handler(CommandHandler("takvim", takvim_komutu))
     app.add_handler(CommandHandler("abone", abone_komutu))
     app.add_handler(CommandHandler("iptal", iptal_komutu))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, mesaj_isle))
+    app.add_error_handler(hata_isle)
 
     app.job_queue.run_repeating(
         duyurulari_guncelle,

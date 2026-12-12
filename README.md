@@ -9,6 +9,8 @@ Many students miss important announcements because they don't check the website 
 ## Features
 
 - `/duyurular` — Lists current announcements (published in the last 60 days and not expired)
+- `/takvim` — Shows upcoming academic calendar dates
+- Ask in plain Turkish, e.g. *"Vizeler ne zaman?"* or *"Büt sonuçları ne zaman açıklanıyor?"*
 - `/abone` — Subscribe to notifications: the bot sends a message when a new announcement is published
 - `/iptal` — Unsubscribe
 
@@ -16,7 +18,7 @@ Many students miss important announcements because they don't check the website 
 
 - ✅ v1: Fetches announcements from the university's API
 - ✅ v2: Telegram bot interface
-- 🟡 v3: New announcement notifications (done), academic calendar reminders (planned)
+- ✅ v3: New announcement notifications and academic calendar answers (keyword-based)
 - ⬜ v4: Answering free-form questions with AI (RAG)
 - ⬜ v5: Support for more universities
 
@@ -35,12 +37,15 @@ Design decisions:
 - **Background fetching:** The API returns all ~930 announcements (~3 MB) and responds slowly. Instead of fetching on every command, the bot fetches every 4 hours in the background and answers instantly from memory.
 - **New announcement detection:** The bot stores the IDs of announcements it has seen. Unseen IDs are treated as new. On the first run, it only records IDs, so subscribers are not spammed.
 - **Safety checks:** If the API returns a suspiciously small list (e.g. because of an error), the update is skipped. If more than 5 new announcements appear at once, subscribers get a single summary message.
+- **Academic calendar:** The university publishes its calendar as a PDF. Parsing it automatically is error-prone, and a wrong exam date is worse than no answer, so the dates are entered once a year into a JSON file and checked by hand. The calendar does not list exact midterm dates (they are set by each department), so the bot gives the official midterm weeks instead.
 
 ## Project structure
 
 - `duyurular.py` — Fetches and filters announcements
 - `bot.py` — Telegram bot (commands and scheduled updates)
 - `depo.py` — Saves subscribers and seen announcement IDs to a JSON file
+- `takvim.py` — Answers academic calendar questions using keyword matching
+- `takvimler/` — Academic calendar data (one JSON file per university)
 
 ## How to run
 
