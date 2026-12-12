@@ -7,12 +7,14 @@ from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
+from depo import kaydet, yukle
 from duyurular import duyurulari_getir, guncel_duyurulari_sec
 
 load_dotenv()
 TOKEN = os.getenv("TELEGRAM_TOKEN")
 GUN_SAYISI = 60
 GUNCELLEME_ARALIGI_SAAT = 4
+TOPLU_BILDIRIM_SINIRI = 5
 
 logging.basicConfig(
     level=logging.INFO,
@@ -20,24 +22,74 @@ logging.basicConfig(
 )
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
+veri = yukle()
+
+
+def duyuru_mesaji(d):
+    tarih = datetime.fromisoformat(d["startDate"]).strftime("%d.%m.%Y")
+    return f"📌 {tarih}\n{d['title']}"
+
+
+async def yeni_duyurulari_bildir(context: ContextTypes.DEFAULT_TYPE, tum_duyurular):
+    gorulen = set(veri["gorulen_idler"])
+    ilk_calisma = len(gorulen) == 0
+
+    yeniler = []
+    for eleman in tum_duyurular:
+        d = eleman["announcement"]
+        if d["id"] not in gorulen:
+            yeniler.append(d)
+
+    veri["gorulen_idler"] = [eleman["announcement"]["id"] for eleman in tum_duyurular]
+    kaydet(veri)
+
+    if ilk_calisma:
+        logging.info("İlk çalışma: mevcut duyurular kaydedildi, bildirim gönderilmedi")
+        return
+    if not yeniler:
+        logging.info("Yeni duyuru yok")
+        return
+
+    logging.info(f"{len(yeniler)} yeni duyuru var, {len(veri['aboneler'])} aboneye gönderiliyor")
+
+    if len(yeniler) > TOPLU_BILDIRIM_SINIRI:
+        mesajlar = [f"🔔 {len(yeniler)} yeni duyuru yayınlandı! Görmek için /duyurular yaz."]
+    else:
+        mesajlar = ["🔔 Yeni duyuru!\n\n" + duyuru_mesaji(d) for d in yeniler]
+
+    for chat_id in veri["aboneler"]:
+        for mesaj in mesajlar:
+            try:
+                await context.bot.send_message(chat_id=chat_id, text=mesaj)
+            except Exception:
+                logging.exception(f"{chat_id} kişisine mesaj gönderilemedi")
+
 
 async def duyurulari_guncelle(context: ContextTypes.DEFAULT_TYPE):
     logging.info("Duyurular indiriliyor...")
     try:
         tum_duyurular = await asyncio.to_thread(duyurulari_getir)
-    except Exception as hata:
+    except Exception:
         logging.exception("Duyurular güncellenemedi")
+        return
+
+    if len(tum_duyurular) < 100:
+        logging.warning(f"Şüpheli cevap: sadece {len(tum_duyurular)} duyuru geldi, güncelleme atlandı")
         return
 
     context.bot_data["duyurular"] = tum_duyurular
     context.bot_data["son_guncelleme"] = datetime.now()
     logging.info(f"Duyurular güncellendi: {len(tum_duyurular)} adet")
 
+    await yeni_duyurulari_bildir(context, tum_duyurular)
+
 
 async def start_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "Merhaba! Ben KOU Kampüs Asistanı 🎓\n\n"
-        "Kocaeli Üniversitesi'nin güncel duyurularını görmek için /duyurular yaz."
+        "/duyurular → Güncel duyuruları gör\n"
+        "/abone → Yeni duyuru çıkınca haber al\n"
+        "/iptal → Bildirimleri kapat"
     )
 
 
@@ -56,18 +108,38 @@ async def duyurular_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"Son {GUN_SAYISI} günde güncel duyuru yok.")
         return
 
-    satirlar = []
-    for d in guncel:
-        tarih = datetime.fromisoformat(d["startDate"]).strftime("%d.%m.%Y")
-        satirlar.append(f"📌 {tarih}\n{d['title']}")
-
     son_guncelleme = context.bot_data["son_guncelleme"].strftime("%d.%m.%Y %H:%M")
     mesaj = (
         f"Güncel duyurular ({len(guncel)} adet):\n\n"
-        + "\n\n".join(satirlar)
+        + "\n\n".join(duyuru_mesaji(d) for d in guncel)
         + f"\n\n🕒 Son güncelleme: {son_guncelleme}"
     )
     await update.message.reply_text(mesaj[:4000])
+
+
+async def abone_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    if chat_id in veri["aboneler"]:
+        await update.message.reply_text("Zaten abonesin ✅")
+        return
+
+    veri["aboneler"].append(chat_id)
+    kaydet(veri)
+    await update.message.reply_text(
+        "Abone oldun 🔔 Yeni bir duyuru çıkınca sana haber vereceğim.\n"
+        "Vazgeçersen /iptal yazman yeterli."
+    )
+
+
+async def iptal_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    if chat_id not in veri["aboneler"]:
+        await update.message.reply_text("Zaten abone değilsin.")
+        return
+
+    veri["aboneler"].remove(chat_id)
+    kaydet(veri)
+    await update.message.reply_text("Bildirimler kapatıldı. Tekrar açmak için /abone yaz.")
 
 
 def main():
@@ -78,6 +150,8 @@ def main():
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start_komutu))
     app.add_handler(CommandHandler("duyurular", duyurular_komutu))
+    app.add_handler(CommandHandler("abone", abone_komutu))
+    app.add_handler(CommandHandler("iptal", iptal_komutu))
 
     app.job_queue.run_repeating(
         duyurulari_guncelle,
