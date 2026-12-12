@@ -15,6 +15,8 @@ load_dotenv()
 TOKEN = os.getenv("TELEGRAM_TOKEN")
 GUN_SAYISI = 60
 GUNCELLEME_ARALIGI_SAAT = 4
+TEKRAR_DENEME_DAKIKA = 5
+TEKRAR_DENEME_ISI = "duyuru_tekrar_deneme"
 TOPLU_BILDIRIM_SINIRI = 5
 MESAJ_SINIRI = 4000  # Telegram en fazla 4096 karaktere izin veriyor
 
@@ -96,16 +98,35 @@ async def yeni_duyurulari_bildir(context: ContextTypes.DEFAULT_TYPE, tum_duyurul
                 logging.exception(f"{chat_id} kişisine mesaj gönderilemedi")
 
 
+def bekleyen_denemeyi_iptal_et(context: ContextTypes.DEFAULT_TYPE):
+    for is_ in context.job_queue.get_jobs_by_name(TEKRAR_DENEME_ISI):
+        is_.schedule_removal()
+
+
+def tekrar_denemeyi_planla(context: ContextTypes.DEFAULT_TYPE):
+    context.job_queue.run_once(
+        duyurulari_guncelle,
+        when=TEKRAR_DENEME_DAKIKA * 60,
+        name=TEKRAR_DENEME_ISI,
+    )
+    logging.info(f"{TEKRAR_DENEME_DAKIKA} dakika sonra tekrar denenecek")
+
+
 async def duyurulari_guncelle(context: ContextTypes.DEFAULT_TYPE):
+    # 4 saatlik güncelleme ile tekrar denemesi üst üste binmesin
+    bekleyen_denemeyi_iptal_et(context)
+
     logging.info("Duyurular indiriliyor...")
     try:
         tum_duyurular = await asyncio.to_thread(duyurulari_getir)
     except Exception:
         logging.exception("Duyurular güncellenemedi")
+        tekrar_denemeyi_planla(context)
         return
 
     if len(tum_duyurular) < 100:
         logging.warning(f"Şüpheli cevap: sadece {len(tum_duyurular)} duyuru geldi, güncelleme atlandı")
+        tekrar_denemeyi_planla(context)
         return
 
     context.bot_data["duyurular"] = tum_duyurular

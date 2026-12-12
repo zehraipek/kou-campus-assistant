@@ -35,6 +35,7 @@ What I learned by testing:
 
 Design decisions:
 - **Background fetching:** The API returns all ~930 announcements (~3 MB) and responds slowly. Instead of fetching on every command, the bot fetches every 4 hours in the background and answers instantly from memory.
+- **Retry on failure:** If a fetch fails or returns a suspiciously small list, the bot tries again every 5 minutes until it succeeds, instead of waiting for the next 4-hour update.
 - **New announcement detection:** The bot stores the IDs of announcements it has seen. Unseen IDs are treated as new. On the first run, it only records IDs, so subscribers are not spammed.
 - **Safety checks:** If the API returns a suspiciously small list (e.g. because of an error), the update is skipped. If more than 5 new announcements appear at once, subscribers get a single summary message.
 - **Academic calendar:** The university publishes its calendar as a PDF. Parsing it automatically is error-prone, and a wrong exam date is worse than no answer, so the dates are entered once a year into a JSON file and checked by hand. The calendar does not list exact midterm dates (they are set by each department), so the bot gives the official midterm weeks instead.
