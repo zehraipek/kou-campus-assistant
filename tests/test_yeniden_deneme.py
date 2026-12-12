@@ -5,7 +5,7 @@ import pytest
 
 import bot
 
-TAM_LISTE = [{"announcement": {"id": i}} for i in range(150)]
+TAM_LISTE = [{"announcement": {"id": str(i)}} for i in range(150)]
 EKSIK_LISTE = TAM_LISTE[:5]
 
 

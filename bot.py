@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
-from depo import kaydet, yukle
+from depo import kaydet, veritabani_adi, yukle
 from duyurular import duyurulari_getir, guncel_duyurulari_sec
 from takvim import cevap_olustur, soru_turunu_bul, takvimi_yukle, yaklasan_etkinlikler_mesaji
 
@@ -26,7 +26,7 @@ logging.basicConfig(
 )
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
-veri = yukle()
+veri = {"aboneler": [], "gorulen_idler": []}  # main() içinde veritabanından doldurulur
 TAKVIM = takvimi_yukle("kou")
 
 YARDIM_MESAJI = (
@@ -74,7 +74,11 @@ async def yeni_duyurulari_bildir(context: ContextTypes.DEFAULT_TYPE, tum_duyurul
             yeniler.append(d)
 
     veri["gorulen_idler"] = [eleman["announcement"]["id"] for eleman in tum_duyurular]
-    kaydet(veri)
+    try:
+        kaydet(veri)
+    except Exception:
+        # Veritabanına ulaşılamasa da aboneler duyurudan haberdar olsun
+        logging.exception("Görülen duyurular kaydedilemedi")
 
     if ilk_calisma:
         logging.info("İlk çalışma: mevcut duyurular kaydedildi, bildirim gönderilmedi")
@@ -210,6 +214,9 @@ def main():
     if not TOKEN:
         print("HATA: .env dosyasında TELEGRAM_TOKEN bulunamadı.")
         return
+
+    veri.update(yukle())
+    logging.info(f"Veritabanı: {veritabani_adi()}, {len(veri['aboneler'])} abone yüklendi")
 
     app = (
     Application.builder()
