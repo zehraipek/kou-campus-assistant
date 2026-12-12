@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 from datetime import datetime
 
@@ -11,6 +12,26 @@ from duyurular import duyurulari_getir, guncel_duyurulari_sec
 load_dotenv()
 TOKEN = os.getenv("TELEGRAM_TOKEN")
 GUN_SAYISI = 60
+GUNCELLEME_ARALIGI_SAAT = 4
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+async def duyurulari_guncelle(context: ContextTypes.DEFAULT_TYPE):
+    logging.info("Duyurular indiriliyor...")
+    try:
+        tum_duyurular = await asyncio.to_thread(duyurulari_getir)
+    except Exception as hata:
+        logging.exception("Duyurular güncellenemedi")
+        return
+
+    context.bot_data["duyurular"] = tum_duyurular
+    context.bot_data["son_guncelleme"] = datetime.now()
+    logging.info(f"Duyurular güncellendi: {len(tum_duyurular)} adet")
 
 
 async def start_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -21,13 +42,11 @@ async def start_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def duyurular_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Duyurular getiriliyor, birkaç saniye sürebilir... ⏳")
+    tum_duyurular = context.bot_data.get("duyurular")
 
-    try:
-        tum_duyurular = await asyncio.to_thread(duyurulari_getir)
-    except Exception:
+    if tum_duyurular is None:
         await update.message.reply_text(
-            "Üniversite sitesine şu an ulaşamadım 😕 Biraz sonra tekrar dener misin?"
+            "Duyurular henüz yükleniyor ⏳ Yarım dakika sonra tekrar dener misin?"
         )
         return
 
@@ -42,7 +61,12 @@ async def duyurular_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         tarih = datetime.fromisoformat(d["startDate"]).strftime("%d.%m.%Y")
         satirlar.append(f"📌 {tarih}\n{d['title']}")
 
-    mesaj = f"Güncel duyurular ({len(guncel)} adet):\n\n" + "\n\n".join(satirlar)
+    son_guncelleme = context.bot_data["son_guncelleme"].strftime("%d.%m.%Y %H:%M")
+    mesaj = (
+        f"Güncel duyurular ({len(guncel)} adet):\n\n"
+        + "\n\n".join(satirlar)
+        + f"\n\n🕒 Son güncelleme: {son_guncelleme}"
+    )
     await update.message.reply_text(mesaj[:4000])
 
 
@@ -54,6 +78,12 @@ def main():
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start_komutu))
     app.add_handler(CommandHandler("duyurular", duyurular_komutu))
+
+    app.job_queue.run_repeating(
+        duyurulari_guncelle,
+        interval=GUNCELLEME_ARALIGI_SAAT * 60 * 60,
+        first=5,
+    )
 
     print("Bot çalışıyor... Durdurmak için terminalde Ctrl+C'ye bas.")
     app.run_polling()
