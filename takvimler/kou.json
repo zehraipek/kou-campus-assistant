@@ -1,0 +1,29 @@
+{
+  "universite": "Kocaeli Üniversitesi",
+  "takvim_adi": "2026-2027 Ön Lisans-Lisans Akademik Takvimi",
+  "kaynak": "https://odb.kocaeli.edu.tr/sayfalar/akademik-takvim-974",
+  "not": "Tıp, Hukuk, Diş Hekimliği fakülteleri, Yabancı Diller YO, enstitüler ve İLİTAM'ın takvimleri farklıdır.",
+  "etkinlikler": [
+    {"tur": "kayit", "ad": "Kayıt yenileme ve derse yazılma", "donem": "Güz", "baslangic": "2026-09-14", "bitis": "2026-09-16"},
+    {"tur": "baslangic", "ad": "Derslerin başlangıcı", "donem": "Güz", "baslangic": "2026-09-21", "bitis": "2026-09-21"},
+    {"tur": "vize", "ad": "Ara sınavlar", "donem": "Güz", "baslangic": "2026-11-09", "bitis": "2026-12-13", "aciklama": "Dönemin 8-12. haftaları. Kesin programı bölümün ilan eder."},
+    {"tur": "mazeret", "ad": "Mazeret sınavları", "donem": "Güz", "baslangic": "2026-12-21", "bitis": "2026-12-25"},
+    {"tur": "bitis", "ad": "Derslerin bitişi", "donem": "Güz", "baslangic": "2026-12-25", "bitis": "2026-12-25"},
+    {"tur": "final", "ad": "Yarıyıl sonu (final) sınavları", "donem": "Güz", "baslangic": "2026-12-28", "bitis": "2027-01-08"},
+    {"tur": "final_sonuc", "ad": "Final sonuçlarının son ilan günü", "donem": "Güz", "baslangic": "2027-01-12", "bitis": "2027-01-12"},
+    {"tur": "but", "ad": "Bütünleme sınavları", "donem": "Güz", "baslangic": "2027-01-14", "bitis": "2027-01-20"},
+    {"tur": "but_sonuc", "ad": "Bütünleme sonuçlarının son ilan günü", "donem": "Güz", "baslangic": "2027-01-22", "bitis": "2027-01-22"},
+    {"tur": "tek_ders", "ad": "Tek ders sınavı", "donem": "Güz", "baslangic": "2027-01-27", "bitis": "2027-01-27"},
+
+    {"tur": "kayit", "ad": "Kayıt yenileme ve derse yazılma", "donem": "Bahar", "baslangic": "2027-02-01", "bitis": "2027-02-03"},
+    {"tur": "baslangic", "ad": "Derslerin başlangıcı", "donem": "Bahar", "baslangic": "2027-02-08", "bitis": "2027-02-08"},
+    {"tur": "vize", "ad": "Ara sınavlar", "donem": "Bahar", "baslangic": "2027-03-29", "bitis": "2027-05-02", "aciklama": "Dönemin 8-12. haftaları. Kesin programı bölümün ilan eder."},
+    {"tur": "mazeret", "ad": "Mazeret sınavları", "donem": "Bahar", "baslangic": "2027-05-24", "bitis": "2027-05-28"},
+    {"tur": "bitis", "ad": "Derslerin bitişi", "donem": "Bahar", "baslangic": "2027-05-28", "bitis": "2027-05-28"},
+    {"tur": "final", "ad": "Yarıyıl sonu (final) sınavları", "donem": "Bahar", "baslangic": "2027-05-31", "bitis": "2027-06-11"},
+    {"tur": "final_sonuc", "ad": "Final sonuçlarının son ilan günü", "donem": "Bahar", "baslangic": "2027-06-15", "bitis": "2027-06-15"},
+    {"tur": "but", "ad": "Bütünleme sınavları", "donem": "Bahar", "baslangic": "2027-06-17", "bitis": "2027-06-23"},
+    {"tur": "but_sonuc", "ad": "Bütünleme sonuçlarının son ilan günü", "donem": "Bahar", "baslangic": "2027-06-26", "bitis": "2027-06-26"},
+    {"tur": "tek_ders", "ad": "Tek ders sınavı", "donem": "Bahar", "baslangic": "2027-06-30", "bitis": "2027-06-30"}
+  ]
+}

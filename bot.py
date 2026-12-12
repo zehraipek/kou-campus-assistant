@@ -5,10 +5,11 @@ from datetime import datetime
 
 from dotenv import load_dotenv
 from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 from depo import kaydet, yukle
 from duyurular import duyurulari_getir, guncel_duyurulari_sec
+from takvim import cevap_olustur, soru_turunu_bul, takvimi_yukle, yaklasan_etkinlikler_mesaji
 
 load_dotenv()
 TOKEN = os.getenv("TELEGRAM_TOKEN")
@@ -23,6 +24,19 @@ logging.basicConfig(
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 veri = yukle()
+TAKVIM = takvimi_yukle("kou")
+
+YARDIM_MESAJI = (
+    "Şunları yapabilirim:\n\n"
+    "/duyurular → Güncel duyuruları gör\n"
+    "/takvim → Yaklaşan akademik tarihleri gör\n"
+    "/abone → Yeni duyuru çıkınca haber al\n"
+    "/iptal → Bildirimleri kapat\n\n"
+    "Bana soru da sorabilirsin, mesela:\n"
+    "• Vizeler ne zaman?\n"
+    "• Finaller ne zaman başlıyor?\n"
+    "• Büt sonuçları ne zaman açıklanıyor?"
+)
 
 
 def duyuru_mesaji(d):
@@ -85,12 +99,7 @@ async def duyurulari_guncelle(context: ContextTypes.DEFAULT_TYPE):
 
 
 async def start_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "Merhaba! Ben KOU Kampüs Asistanı 🎓\n\n"
-        "/duyurular → Güncel duyuruları gör\n"
-        "/abone → Yeni duyuru çıkınca haber al\n"
-        "/iptal → Bildirimleri kapat"
-    )
+    await update.message.reply_text("Merhaba! Ben KOU Kampüs Asistanı 🎓\n\n" + YARDIM_MESAJI)
 
 
 async def duyurular_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -115,6 +124,10 @@ async def duyurular_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         + f"\n\n🕒 Son güncelleme: {son_guncelleme}"
     )
     await update.message.reply_text(mesaj[:4000])
+
+
+async def takvim_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(yaklasan_etkinlikler_mesaji(TAKVIM))
 
 
 async def abone_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -142,6 +155,14 @@ async def iptal_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Bildirimler kapatıldı. Tekrar açmak için /abone yaz.")
 
 
+async def mesaj_isle(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    tur = soru_turunu_bul(update.message.text)
+    if tur is None:
+        await update.message.reply_text("Bunu anlayamadım 🤔\n\n" + YARDIM_MESAJI)
+        return
+    await update.message.reply_text(cevap_olustur(TAKVIM, tur))
+
+
 def main():
     if not TOKEN:
         print("HATA: .env dosyasında TELEGRAM_TOKEN bulunamadı.")
@@ -150,8 +171,10 @@ def main():
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start_komutu))
     app.add_handler(CommandHandler("duyurular", duyurular_komutu))
+    app.add_handler(CommandHandler("takvim", takvim_komutu))
     app.add_handler(CommandHandler("abone", abone_komutu))
     app.add_handler(CommandHandler("iptal", iptal_komutu))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, mesaj_isle))
 
     app.job_queue.run_repeating(
         duyurulari_guncelle,
