@@ -1,16 +1,22 @@
 # KOU Campus Assistant
 
-A bot that tracks Kocaeli University announcements, so students don't have to check the website. **(Work in progress)**
+A Telegram bot that tracks Kocaeli University announcements, so students don't have to check the website. **(Work in progress)**
 
 ## Why
 
 Many students miss important announcements because they don't check the website regularly. Instead of checking the university website for announcements every time, I wanted to build an assistant that tells me about exam dates, announcements and events directly.
 
+## Features
+
+- `/duyurular` — Lists current announcements (published in the last 60 days and not expired)
+- `/abone` — Subscribe to notifications: the bot sends a message when a new announcement is published
+- `/iptal` — Unsubscribe
+
 ## Current status
 
-- ✅ v1: Fetches announcements from the university's API and lists current ones
-- ⬜ v2: Telegram bot interface
-- ⬜ v3: Academic calendar and reminders for upcoming dates
+- ✅ v1: Fetches announcements from the university's API
+- ✅ v2: Telegram bot interface
+- 🟡 v3: New announcement notifications (done), academic calendar reminders (planned)
 - ⬜ v4: Answering free-form questions with AI (RAG)
 - ⬜ v5: Support for more universities
 
@@ -25,13 +31,30 @@ What I learned by testing:
 - `TranslationCode=1` returns English (falls back to Turkish), `TranslationCode=2` returns Turkish.
 - Some announcements have end dates far in the future (e.g. 2055), so "current" is defined as: published in the last 60 days and not expired yet.
 
+Design decisions:
+- **Background fetching:** The API returns all ~930 announcements (~3 MB) and responds slowly. Instead of fetching on every command, the bot fetches every 4 hours in the background and answers instantly from memory.
+- **New announcement detection:** The bot stores the IDs of announcements it has seen. Unseen IDs are treated as new. On the first run, it only records IDs, so subscribers are not spammed.
+- **Safety checks:** If the API returns a suspiciously small list (e.g. because of an error), the update is skipped. If more than 5 new announcements appear at once, subscribers get a single summary message.
+
+## Project structure
+
+- `duyurular.py` — Fetches and filters announcements
+- `bot.py` — Telegram bot (commands and scheduled updates)
+- `depo.py` — Saves subscribers and seen announcement IDs to a JSON file
+
 ## How to run
 
-```
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python duyurular.py
-```
+1. Create a bot with [@BotFather](https://t.me/BotFather) and get a token.
+2. Create a `.env` file in the project folder:
+   ```
+   TELEGRAM_TOKEN=your_token_here
+   ```
+3. Install and run:
+   ```
+   python -m venv .venv
+   .venv\Scripts\activate
+   pip install -r requirements.txt
+   python bot.py
+   ```
 
 *This is an unofficial student project and is not affiliated with Kocaeli University.*
