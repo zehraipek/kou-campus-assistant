@@ -16,6 +16,7 @@ TOKEN = os.getenv("TELEGRAM_TOKEN")
 GUN_SAYISI = 60
 GUNCELLEME_ARALIGI_SAAT = 4
 TOPLU_BILDIRIM_SINIRI = 5
+MESAJ_SINIRI = 4000  # Telegram en fazla 4096 karaktere izin veriyor
 
 logging.basicConfig(
     level=logging.INFO,
@@ -42,6 +43,22 @@ YARDIM_MESAJI = (
 def duyuru_mesaji(d):
     tarih = datetime.fromisoformat(d["startDate"]).strftime("%d.%m.%Y")
     return f"📌 {tarih}\n{d['title']}"
+
+
+def mesajlara_bol(parcalar, sinir=MESAJ_SINIRI):
+    """Parçaları, hiçbirini ortadan bölmeden, sınırı aşmayan mesajlarda birleştirir."""
+    mesajlar = []
+    mevcut = ""
+    for parca in parcalar:
+        aday = f"{mevcut}\n\n{parca}" if mevcut else parca
+        if mevcut and len(aday) > sinir:
+            mesajlar.append(mevcut)
+            mevcut = parca
+        else:
+            mevcut = aday
+    if mevcut:
+        mesajlar.append(mevcut)
+    return mesajlar
 
 
 async def yeni_duyurulari_bildir(context: ContextTypes.DEFAULT_TYPE, tum_duyurular):
@@ -118,12 +135,13 @@ async def duyurular_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     son_guncelleme = context.bot_data["son_guncelleme"].strftime("%d.%m.%Y %H:%M")
-    mesaj = (
-        f"Güncel duyurular ({len(guncel)} adet):\n\n"
-        + "\n\n".join(duyuru_mesaji(d) for d in guncel)
-        + f"\n\n🕒 Son güncelleme: {son_guncelleme}"
-    )
-    await update.message.reply_text(mesaj[:4000])
+    parcalar = [
+        f"Güncel duyurular ({len(guncel)} adet):",
+        *(duyuru_mesaji(d) for d in guncel),
+        f"🕒 Son güncelleme: {son_guncelleme}",
+    ]
+    for mesaj in mesajlara_bol(parcalar):
+        await update.message.reply_text(mesaj)
 
 
 async def takvim_komutu(update: Update, context: ContextTypes.DEFAULT_TYPE):

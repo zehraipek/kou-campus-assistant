@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -30,9 +31,11 @@ def turkce_kucuk(metin):
 
 def soru_turunu_bul(mesaj):
     m = turkce_kucuk(mesaj)
+    # "bütün" kelimesi "büt" ile karışmasın ("bütünleme" korunur)
+    m = re.sub(r"bütün(?!leme)", "", m)
     for tur, kelimeler in ANAHTAR_KELIMELER.items():
         if any(kelime in m for kelime in kelimeler):
-            if tur in ("final", "but") and ("sonuç" in m or "sonuc" in m or "not" in m):
+            if tur in ("vize", "final", "but") and ("sonuç" in m or "sonuc" in m or "not" in m):
                 return tur + "_sonuc"
             return tur
     return None
