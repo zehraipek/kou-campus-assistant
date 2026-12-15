@@ -46,7 +46,7 @@ Design decisions:
 - `duyurular.py` — Fetches and filters announcements
 - `bot.py` — Telegram bot (commands and scheduled updates)
 - `depo.py` — Saves subscribers and seen announcement IDs to the database (PostgreSQL or SQLite)
-- `gecis.py` — One-time migration from the old `veri.json` file to the database
+- `gecis.py` — One-time migration of local data (`veri.db`, or the old `veri.json`) to the database at `DATABASE_URL`
 - `takvim.py` — Answers academic calendar questions using keyword matching
 - `takvimler/` — Academic calendar data (one JSON file per university)
 - `tests/` — Automated tests (pytest)
@@ -66,7 +66,41 @@ Design decisions:
    python bot.py
    ```
 
-If you have a `veri.json` file from an older version, stop the bot and run `python gecis.py` once before starting the new version.
+## Deploying to Heroku
+
+The project already contains what Heroku needs: `Procfile` (runs the bot as a **worker**, not a web server), `.python-version` (Python 3.13) and `requirements.txt`. You need the [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli) and a Heroku account.
+
+1. **Create the app:**
+   ```
+   heroku create your-app-name
+   ```
+2. **Add PostgreSQL.** This sets `DATABASE_URL` automatically (it may start with `postgres://`, which works as is):
+   ```
+   heroku addons:create heroku-postgresql:essential-0 -a your-app-name
+   ```
+   `essential-0` is the smallest plan at the time of writing. Plan names and prices can change, so check [Heroku's pricing page](https://www.heroku.com/pricing) on the day you deploy.
+3. **Set the Telegram token:**
+   ```
+   heroku config:set TELEGRAM_TOKEN=your_token_here -a your-app-name
+   ```
+4. **Push the code:**
+   ```
+   git push heroku main
+   ```
+5. **Copy your existing data once (optional).** Stop the bot on your computer first. Then run `gecis.py` **on your computer**, not on Heroku: your local `veri.db` and `veri.json` are not uploaded to Heroku. The script copies `veri.db` (or `veri.json` if there is no `veri.db`) into the database at `DATABASE_URL`, and leaves the local files untouched. In PowerShell:
+   ```
+   $env:DATABASE_URL = heroku config:get DATABASE_URL -a your-app-name
+   python gecis.py
+   Remove-Item Env:DATABASE_URL
+   ```
+   The last line matters: while `DATABASE_URL` is set in that terminal, a local `python bot.py` would use the Heroku database.
+6. **Start the worker.** Heroku does not start worker processes on its own:
+   ```
+   heroku ps:scale worker=1 -a your-app-name
+   heroku logs --tail -a your-app-name
+   ```
+
+Only one copy of the bot can run at a time: keep the local bot stopped while the Heroku worker is running, or Telegram will reject one of them.
 
 ## Running tests
 

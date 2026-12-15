@@ -3,6 +3,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from psycopg.conninfo import conninfo_to_dict
 
 import depo
 
@@ -64,3 +65,13 @@ def test_database_url_varsa_postgresql(monkeypatch):
         depo.yukle()
     assert depo.veritabani_adi() == "PostgreSQL"
     assert not Path(depo.DOSYA).exists()
+
+
+@pytest.mark.parametrize("sema", ["postgres", "postgresql"])
+def test_heroku_adres_bicimi_kabul_edilir(sema):
+    # Heroku DATABASE_URL'i postgres:// ile verebilir; psycopg ikisini de aynı okur (bağlanmadan kontrol)
+    ayrintilar = conninfo_to_dict(f"{sema}://kullanici:sifre@sunucu:5432/veritabani")
+
+    assert ayrintilar == {
+        "user": "kullanici", "password": "sifre", "host": "sunucu", "port": "5432", "dbname": "veritabani",
+    }
